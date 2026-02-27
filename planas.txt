@@ -1,0 +1,303 @@
+Gerai — pakartoju nuo nulio, bet šįkart su aiškia schema: main + development + feature branch’ai, kaip dirbti dviems per GitHub, kaip daryti PR, kaip išvengti konfliktų, ir ką tiksliai generuoti per Cursor.
+
+0) Šakų strategija (privaloma šiam projektui)
+
+Branch’ai:
+
+main – tik stabilūs release’ai (į jį merge’inam tik iš development)
+
+development – integracinė šaka (čia sueina jūsų feature darbai)
+
+feature/prompts-page – Asmuo A
+
+feature/tools-page – Asmuo B
+
+PR taisyklė:
+
+PR iš feature → development
+
+PR iš development → main (kai viskas sujungta ir veikia)
+
+Kodėl taip gerai mokymuisi: matysit realų team workflow: integracija vyksta development, o main – “production”.
+
+1) Pradžia (kartu) – projektas ant main, tada development
+1.1 Vienas žmogus sukuria projektą ir įkelia į main
+
+Pasirinkit stack (greičiausia vibecodingui):
+
+Next.js (App Router) + TypeScript
+
+Tailwind (nebūtina, bet padeda)
+
+Supabase (DB su SDK)
+
+Deploy: Vercel
+
+Minimalus skeleton:
+
+app/layout.tsx
+
+components/Navbar.tsx
+
+app/page.tsx (Home)
+
+app/prompts/page.tsx (placeholder)
+
+app/tools/page.tsx (placeholder)
+
+Tada:
+
+git add .
+git commit -m "chore: init project skeleton"
+git push origin main
+1.2 Sukuriat development branch’ą (GitHub puslapyje arba per git)
+
+Per GitHub UI (paprasčiausia):
+Repo → šakų dropdown (kur main) → įrašyk development → Create branch from main.
+
+Arba per terminalą:
+
+git checkout main
+git pull origin main
+git checkout -b development
+git push -u origin development
+1.3 Nustatykit tvarką GitHub’e (rekomenduojama)
+
+Repo Settings → Branches:
+
+Optional, bet gerai: nustatyti development kaip default branch (jei mokymuisi patogiau)
+
+Įjungti Branch protection:
+
+main: merge tik per PR, reikalauti “up-to-date”
+
+development: merge tik per PR (kad būtų disciplina)
+
+1.4 Abu nusiklonuojat projektą ir persijungiat į development
+
+Kolega:
+
+git clone <repo>
+cd <repo>
+git fetch --all
+git checkout development
+git pull origin development
+
+Done po šio etapo:
+
+yra main ir development
+
+veikia routing: /prompts ir /tools (dar tušti)
+
+Navbar yra main/development
+
+2) DB (kartu) – Supabase lentelės
+
+Sukuriat Supabase projektą ir lenteles:
+
+prompts
+
+id (uuid / bigint)
+
+name (text)
+
+prompt_text (text)
+
+created_at (timestamp default now)
+
+tools
+
+id
+
+title (text)
+
+url (text)
+
+description (text)
+
+created_at
+
+ENV:
+
+.env.local (lokaliai)
+
+Vercel → Project → Settings → Environment Variables (produkciniai)
+
+Kintamieji:
+
+NEXT_PUBLIC_SUPABASE_URL
+
+NEXT_PUBLIC_SUPABASE_ANON_KEY
+
+3) Darbų pasidalinimas (kiekvienas savo feature šakoje)
+Asmuo A: Promptai + Avatarai
+
+Branch: feature/prompts-page
+
+Asmuo B: Tools + Juokeliai
+
+Branch: feature/tools-page
+
+Svarbu dėl konfliktų:
+Susitarkit, kad:
+
+A neliečia app/tools/**
+
+B neliečia app/prompts/**
+
+Navbar keičia tik vienas (arba darot atskirą “integracijos” PR vėliau)
+
+4) Darbo eiga kiekvienam (feature → development)
+4.1 Susikuri savo feature šaką nuo development
+
+Asmuo A:
+
+git checkout development
+git pull origin development
+git checkout -b feature/prompts-page
+git push -u origin feature/prompts-page
+
+Asmuo B:
+
+git checkout development
+git pull origin development
+git checkout -b feature/tools-page
+git push -u origin feature/tools-page
+4.2 Dirbi, commitini mažais gabalais, push’ini
+
+Pvz:
+
+git add .
+git commit -m "feat(prompts): add prompt form and list"
+git push
+4.3 Atidarai PR: feature → development
+
+GitHub’e:
+
+New Pull Request
+
+base: development
+
+compare: feature/prompts-page (arba tools)
+
+5) Integracija ir konfliktai (svarbiausia dalis)
+Taisyklė: prieš merge į development – atsinaujink nuo development
+
+Kai vieno PR jau merged, kitas PR prieš merge daro:
+
+git checkout development
+git pull origin development
+git checkout feature/tools-page   # pvz B šaka
+git merge development
+# sprendi konfliktus jei yra
+git add .
+git commit -m "chore: resolve merge conflicts with development"
+git push
+
+Tada GitHub PR automatiškai parodys “up to date” ir galima merge.
+
+Dažniausi konfliktai:
+
+components/Navbar.tsx
+
+app/layout.tsx
+
+bendri lib/* failai (jei abu kūrėt vienam faile)
+
+Kaip jų išvengti:
+
+sukurkit atskirus failus:
+
+lib/prompts.ts
+
+lib/tools.ts
+
+bendras tik lib/supabaseClient.ts (sukuria “kartu” pradžioje)
+
+6) Paskutinis PR: development → main
+
+Kai development turi abu feature’us ir viskas veikia:
+
+Atidarot PR: development → main
+
+Merge → Vercel deploy (production)
+
+7) Funkcionalumai pagal užduotį (kad atitiktų 3–4+)
+Promptų puslapis (A)
+
+Sąrašas: skaito promptus iš DB (select)
+
+Forma: įrašo promptą į DB (insert)
+
+Avataras: DiceBear pagal autoriaus vardą (išorinis API per img URL)
+
+Bonus: Search / sort newest
+
+Tools puslapis (B)
+
+Sąrašas iš DB
+
+Forma į DB
+
+Juokelis/patarimas iš išorinio API (JokeAPI / Advice Slip)
+
+Bonus: URL validacija, open new tab
+
+Bendra navigacija
+
+Navbar su linkais į /prompts ir /tools
+
+8) Kaip tai įgyvendinti per Cursor (konkretūs “vibecoding” promptai)
+Bendras (kartu) – vienas žmogus sugeneruoja bazę
+
+Cursor prompt:
+
+“Sukurk Next.js App Router projektui Navbar komponentą su dviem nuorodom: /prompts ir /tools. Padaryk layout, kad Navbar būtų visur. Sukurk placeholder puslapius app/prompts/page.tsx ir app/tools/page.tsx.”
+
+Supabase (kartu)
+
+“Sukurk lib/supabaseClient.ts su createClient naudojant NEXT_PUBLIC_SUPABASE_URL ir NEXT_PUBLIC_SUPABASE_ANON_KEY.”
+
+A: Promptai
+
+“Sukurk lib/prompts.ts su funkcijomis getPrompts() ir createPrompt(name, prompt_text) naudodamas supabaseClient. Pridėk TypeScript tipus.”
+
+“Sukurk components/PromptForm.tsx (name + prompt_text), validacija, submit, po submit – refresh listą.”
+
+“Sukurk components/PromptList.tsx kuris rodo avatarą iš DiceBear pagal name ir prompt tekstą.”
+
+“Sukurk app/prompts/page.tsx su form + list.”
+
+B: Tools
+
+“Sukurk lib/tools.ts su getTools() ir createTool(title, url, description).”
+
+“Sukurk components/ProgrammingJoke.tsx kuris fetchina iš JokeAPI ir rodo loading/error.”
+
+“Sukurk components/ToolForm.tsx ir components/ToolGrid.tsx.”
+
+“Sukurk app/tools/page.tsx (viršuje joke, žemiau form + list).”
+
+9) Mini checklist (kad nepasimestumėt)
+
+ main turi skeleton
+
+ development sukurta nuo main
+
+ A dirba feature/prompts-page → PR į development
+
+ B dirba feature/tools-page → PR į development
+
+ Konfliktus sprendžiat merge’indami development į feature lokaliai
+
+ kai development ok → PR development → main
+
+ Vercel env sudėti, deploy veikia
+
+Jei norit, galiu dar:
+
+parašyti tikslią repo struktūrą (katalogai + failai),
+
+pasiūlyti branch protection nustatymus, kad atitiktų “team” praktiką,
+
+duoti trumpą “merge conflict treniruotę” (dirbtinai susikuriant konfliktą ir jį sutvarkant).
